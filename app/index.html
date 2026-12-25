@@ -57,7 +57,7 @@
           />
         </label>
         <button class="secondary-button" id="add-from-screenshot" data-needs-data>
-          From screenshot
+          From screenshots
         </button>
         <button class="primary-button" id="add-flower" data-needs-data>Add flower</button>
       </div>
@@ -80,7 +80,7 @@
     <!-- Things that appear on top of the page -->
     <div id="formula-popup"></div>
     <div id="notice" role="status" hidden></div>
-    <div id="drop-overlay" hidden>Drop the picture here</div>
+    <div id="drop-overlay" hidden>Drop your pictures here</div>
 
     <!-- Add or edit one flower -->
     <dialog id="flower-dialog" aria-labelledby="flower-dialog-title">
@@ -125,17 +125,18 @@
       </form>
     </dialog>
 
-    <!-- Name the flowers found in a screenshot -->
+    <!-- Name the flowers found in screenshots -->
     <dialog id="screenshot-dialog" aria-labelledby="screenshot-title">
       <form>
         <h2 id="screenshot-title"></h2>
         <p>
           Name the ones you want to keep. Any you leave without a color name are skipped.
-          <span id="screenshot-skipped"></span>
+          <span id="screenshot-left-out"></span>
         </p>
+        <p id="screenshot-problem"></p>
         <div id="screenshot-rows"></div>
-        <p class="error-message" id="screenshot-error" role="alert"></p>
         <div class="dialog-actions">
+          <p class="error-message" id="screenshot-error" role="alert"></p>
           <span class="spacer"></span>
           <button type="button" class="text-button" id="cancel-screenshot">Cancel</button>
           <button class="primary-button" id="save-screenshot">Save named flowers</button>

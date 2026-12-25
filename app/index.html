@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Flower dictionary</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='11' fill='%23afd680'/%3E%3Cpath fill='%233a302d' d='M7 9c0 12 4 17 9 17s9-5 9-17l-5 5-4-7-4 7z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <svg class="petal-pattern" aria-hidden="true">
+        <defs>
+          <pattern id="petals" width="330" height="150" patternUnits="userSpaceOnUse">
+            <g fill="#bbdd91">
+              <path d="M30 40c-4-22 14-30 22-16 8-14 28-6 22 16-6 20-38 20-44 0z" />
+              <path d="M180 100c0-26 22-30 28-14 10-12 30 0 20 20-10 18-48 18-48-6z" />
+              <path d="M262 34c10-16 32-10 28 6-4 14-26 14-34 26-4-12 0-24 6-32z" />
+              <path d="M96 122c-10-10-2-24 10-18 4-12 22-8 18 6-4 12-18 18-28 12z" />
+            </g>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#petals)" />
+      </svg>
+      <svg class="hill" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#c9e2a4" d="M0 22C260 48 420 0 700 8s360 34 500 8v30H0z" />
+        <path fill="#f5f5e5" d="M0 38C220 20 400 42 640 32s400-14 560 6v10H0z" />
+      </svg>
+      <div class="header-content">
+        <h1>
+          Flowers
+          <small id="flower-count"></small>
+        </h1>
+        <label class="search-box">
+          <svg
+            class="search-icon"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="#3a302d"
+            stroke-width="3"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="8" cy="8" r="5.5" />
+            <path d="M12.5 12.5 18 18" />
+          </svg>
+          <input
+            id="search"
+            type="search"
+            placeholder="Find a flower"
+            aria-label="Find a flower"
+            autocomplete="off"
+          />
+        </label>
+        <button class="secondary-button" id="add-from-screenshot" data-needs-data>
+          From screenshot
+        </button>
+        <button class="primary-button" id="add-flower" data-needs-data>Add flower</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="rarity-filter" id="rarity-filter" role="group" aria-label="Rarity"></div>
+      <div id="flower-list"></div>
+      <p id="empty-message">Opening your flowers…</p>
+    </main>
+
+    <footer>
+      <div>
+        <button class="text-button" id="edit-rarities" data-needs-data>Edit rarities</button>
+        <button class="text-button" id="save-backup" data-needs-data>Save a backup</button>
+        <button class="text-button" id="restore-backup" data-needs-data>Restore a backup</button>
+      </div>
+    </footer>
+
+    <!-- Things that appear on top of the page -->
+    <div id="formula-popup"></div>
+    <div id="notice" role="status" hidden></div>
+    <div id="drop-overlay" hidden>Drop the picture here</div>
+
+    <!-- Add or edit one flower -->
+    <dialog id="flower-dialog" aria-labelledby="flower-dialog-title">
+      <form>
+        <h2 id="flower-dialog-title">Add flower</h2>
+        <div class="form-columns">
+          <button type="button" class="picture-button" id="flower-picture"></button>
+          <div>
+            <label class="field">
+              Color name
+              <input id="color-name" placeholder="Blush" autocomplete="off" />
+            </label>
+            <label class="field">
+              Species
+              <input
+                id="species"
+                placeholder="Amaryllis"
+                list="species-suggestions"
+                autocomplete="off"
+              />
+            </label>
+            <fieldset>
+              <legend>Rarity</legend>
+              <div class="rarity-choices" id="rarity-choices"></div>
+            </fieldset>
+          </div>
+        </div>
+        <div class="formula-section">
+          <h3>Made from</h3>
+          <div id="formulas"></div>
+          <button type="button" class="text-button" id="add-formula">
+            Add another way to make it
+          </button>
+        </div>
+        <p class="error-message" id="flower-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="text-button" id="delete-flower">Delete flower</button>
+          <span class="spacer"></span>
+          <button type="button" class="text-button" id="cancel-flower">Cancel</button>
+          <button class="primary-button" id="save-flower">Save flower</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Name the flowers found in a screenshot -->
+    <dialog id="screenshot-dialog" aria-labelledby="screenshot-title">
+      <form>
+        <h2 id="screenshot-title"></h2>
+        <p>
+          Name the ones you want to keep. Any you leave without a color name are skipped.
+          <span id="screenshot-skipped"></span>
+        </p>
+        <div id="screenshot-rows"></div>
+        <p class="error-message" id="screenshot-error" role="alert"></p>
+        <div class="dialog-actions">
+          <span class="spacer"></span>
+          <button type="button" class="text-button" id="cancel-screenshot">Cancel</button>
+          <button class="primary-button" id="save-screenshot">Save named flowers</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Edit rarities -->
+    <dialog id="rarity-dialog" aria-labelledby="rarity-title">
+      <form>
+        <h2 id="rarity-title">Rarities</h2>
+        <div id="rarity-rows"></div>
+        <button type="button" class="text-button" id="add-rarity">Add a rarity</button>
+        <p class="error-message" id="rarity-error" role="alert"></p>
+        <div class="dialog-actions">
+          <span class="spacer"></span>
+          <button type="button" class="text-button" id="cancel-rarities">Cancel</button>
+          <button class="primary-button">Save rarities</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Filled in or opened by the scripts -->
+    <datalist id="species-suggestions"></datalist>
+    <input type="file" id="picture-file" accept="image/*" hidden />
+    <input type="file" id="backup-file" accept=".json,application/json" hidden />
+  </body>
+</html>

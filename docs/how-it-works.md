@@ -76,11 +76,11 @@ The scripts use longer names for these fields. `fromStored` and `toStored` in `a
 `flowerCutter.js` works in the browser:
 
 1. It floods in from the edges over pale pixels. Undiscovered silhouettes are pale too, so they count as background.
-2. What remains falls into separate shapes. Shapes the size of an index flower are kept, compared with the width of the picture.
+2. What remains falls into separate shapes. Shapes the size of an index flower are kept, compared with the width of the picture. Slim ones with a long stem, such as bellflowers, count too.
 3. Each is trimmed and saved at up to 176 px.
 4. The tint of the base below a flower suggests its rarity. The blue tint comes from real screenshots; the golden one is a guess, and rainbow is not detected.
 
-A small fingerprint of each picture is compared with those already saved, to skip flowers you have recorded.
+A small fingerprint of each picture is compared with those already saved, to skip flowers you have recorded. Only the area the flower covers counts, so slim flowers that differ in color are kept apart.
 
 When several screenshots are imported together, they are read in order of file name. The same fingerprints spot a flower that appears in two of them. Lines that share a flower become one line, so a species split across two screenshots is named once.
 

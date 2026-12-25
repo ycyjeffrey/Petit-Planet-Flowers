@@ -183,9 +183,10 @@ function looksLikeIndexFlower(shape, image) {
   );
   const proportion = shape.width / shape.height;
   const isRoughlySquare = proportion > 0.65 && proportion < 1.5;
-  const isMostlyFilled = shape.pixelCount > shape.width * shape.height * 0.3;
+  // Slim flowers with a long stem, such as bellflowers, fill less than a third of their box.
+  const isSolidEnough = shape.pixelCount > shape.width * shape.height * 0.15;
   const isBelowHeader = shape.top > image.height * 0.1;
-  return isRightSize && isRoughlySquare && isMostlyFilled && isBelowHeader;
+  return isRightSize && isRoughlySquare && isSolidEnough && isBelowHeader;
 }
 
 /** Groups flowers at about the same height into rows, each read from left to right. */
@@ -207,26 +208,31 @@ function groupIntoRows(flowers, imageWidth) {
 
 // ---------- Guessing the rarity ----------
 
-/** In the game, the base below a flower is tinted by rarity. Rainbow is not recognized. */
+/**
+ * In the game, the base below a flower is tinted by rarity, most strongly at its lower edge.
+ * Rainbow is not recognized.
+ */
 function guessRarity(shape, image, labels) {
-  const pixel = findBasePixel(shape, image, labels);
-  if (pixel === null) return "normal";
-  const redMinusBlue = image.data[pixel * 4] - image.data[pixel * 4 + 2];
-  if (redMinusBlue < -5) return "blue";
-  if (redMinusBlue > 45) return "golden";
+  const tints = listTintsBelow(shape, image, labels);
+  if (Math.min(...tints) < -5) return "blue";
+  if (Math.max(...tints) > 45) return "golden";
   return "normal";
 }
 
-/** Looks a little below the flower, moving up if something such as a button covers that spot. */
-function findBasePixel(shape, image, labels) {
+/**
+ * Reads the colors straight below the flower, as red minus blue. Flowers hang at different heights,
+ * so the lower edge of the base can be anywhere in this stretch. Buttons in front are skipped.
+ */
+function listTintsBelow(shape, image, labels) {
   const x = Math.round((shape.left + shape.right) / 2);
-  const furthest = Math.round(image.width * 0.02);
-  for (let distance = furthest; distance > 0; distance--) {
-    const y = shape.bottom + distance;
+  const furthest = Math.min(shape.bottom + Math.round(image.width * 0.02), image.height - 1);
+  const tints = [];
+  for (let y = shape.bottom + 1; y <= furthest; y++) {
     const pixel = y * image.width + x;
-    if (y < image.height && labels[pixel] === BACKGROUND) return pixel;
+    if (labels[pixel] !== BACKGROUND) continue;
+    tints.push(image.data[pixel * 4] - image.data[pixel * 4 + 2]);
   }
-  return null;
+  return tints;
 }
 
 // ---------- Cutting out ----------
@@ -292,9 +298,15 @@ function toSmallPicture(canvas) {
 // ---------- Comparing pictures ----------
 
 const FINGERPRINT_SIZE = 8;
-const MAX_DIFFERENCE = 5; // average per color channel; different flowers differ by 12 or more
 
-/** Shrinks a picture to 8 by 8 pixels, which is enough to recognize the same flower again. */
+// Average per color channel. The same flower cut out twice differs by up to 8, and different
+// flowers by 14 or more.
+const MAX_DIFFERENCE = 11;
+
+/**
+ * Shrinks a picture to 8 by 8 pixels, which is enough to recognize the same flower again.
+ * Returns { colors, coverage }, where coverage says how much of each pixel the flower fills (0 to 255).
+ */
 export async function fingerprint(picture) {
   const image = new Image();
   image.src = picture;
@@ -302,18 +314,27 @@ export async function fingerprint(picture) {
 
   const canvas = createCanvas(FINGERPRINT_SIZE, FINGERPRINT_SIZE);
   const context = canvas.getContext("2d");
+  context.imageSmoothingQuality = "high";
+  const readPixelData = () => context.getImageData(0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE).data;
+
+  context.drawImage(image, 0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE);
+  const coverage = readPixelData().filter((_, index) => index % 4 === 3); // the alpha channel
+
+  context.globalCompositeOperation = "destination-over"; // paints behind the flower
   context.fillStyle = "#f5f5e5";
   context.fillRect(0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE);
-  context.imageSmoothingQuality = "high";
-  context.drawImage(image, 0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE);
-  return context.getImageData(0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE).data;
+  return { colors: readPixelData(), coverage };
 }
 
+/** Averages over the flower only. Otherwise the empty space around a slim one hides its color. */
 export function isSamePicture(firstPrint, secondPrint) {
-  let total = 0;
-  for (let index = 0; index < firstPrint.length; index++) {
-    total += Math.abs(firstPrint[index] - secondPrint[index]);
+  let difference = 0;
+  for (let index = 0; index < firstPrint.colors.length; index++) {
+    difference += Math.abs(firstPrint.colors[index] - secondPrint.colors[index]);
   }
-  const colorChannels = FINGERPRINT_SIZE * FINGERPRINT_SIZE * 3;
-  return total / colorChannels < MAX_DIFFERENCE;
+  let coveredPixels = 0;
+  for (let index = 0; index < firstPrint.coverage.length; index++) {
+    coveredPixels += Math.max(firstPrint.coverage[index], secondPrint.coverage[index]) / 255;
+  }
+  return difference / (coveredPixels * 3) < MAX_DIFFERENCE;
 }

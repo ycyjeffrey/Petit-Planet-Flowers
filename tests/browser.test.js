@@ -14,6 +14,7 @@ const PORT = 5199;
 const URL = `http://localhost:${PORT}`;
 const PROJECT_FOLDER = path.join(__dirname, "..");
 const LILIES = path.join(__dirname, "pictures", "lilies.png");
+const BELLFLOWERS = path.join(__dirname, "pictures", "bellflowers.png");
 const AMARYLLIS_AND_SUNFLOWERS = path.join(__dirname, "pictures", "amaryllis-sunflowers.png");
 
 const temporaryFolder = fs.mkdtempSync(path.join(os.tmpdir(), "flowers-"));
@@ -180,9 +181,19 @@ async function testBatchImport() {
   await page.keyboard.press("Tab");
   assert(await page.isVisible("#screenshot-dialog"));
   assert.match(await page.textContent("#screenshot-error"), /not saved/);
-  if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT });
   await page.keyboard.press("Escape");
   await page.waitForSelector("#screenshot-dialog", { state: "hidden" });
+}
+
+/** Bellflowers are slim, and three of them differ only in the color of a small part. */
+async function testSlimFlowers() {
+  await chooseFiles("#add-from-screenshot", BELLFLOWERS);
+  await page.waitForSelector("text=4 new flowers found");
+  assert.equal(await page.textContent("#screenshot-left-out"), "");
+  const rarities = await page.$$eval("[name=rarityId]", (all) => all.map((one) => one.value));
+  assert.deepEqual(rarities, ["normal", "normal", "normal", "blue"]);
+  if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT });
+  await page.click("#cancel-screenshot");
 }
 
 async function testRecordingFormula() {
@@ -301,6 +312,7 @@ async function run() {
     testBatchImport,
     testAddingFromScreenshot,
     testRecordedFlowersAreSkipped,
+    testSlimFlowers,
     testRecordingFormula,
     testFormulaPopup,
     testAddingOneFlower,

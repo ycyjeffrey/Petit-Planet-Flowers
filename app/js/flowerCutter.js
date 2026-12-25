@@ -19,10 +19,11 @@ const MAX_COLOR_STEP = 14; // between neighboring pixels
 const MIN_ALPHA = 40;
 
 /**
- * Returns { rows, singlePicture }.
+ * Returns { rows, singlePicture, hasSingleFlower }.
  * rows: the flowers of an index screenshot, line by line, each { picture, rarityId }.
  *   It is empty when the picture is not such a screenshot.
- * singlePicture: the picture treated as one flower.
+ * singlePicture: the picture treated as one flower. When no flower stands out (hasSingleFlower
+ *   is false), it is the whole picture.
  */
 export function cutFlowers(source) {
   const image = readPixels(source);
@@ -39,9 +40,13 @@ export function cutFlowers(source) {
       rarityId: guessRarity(shape, image, labels),
     }));
 
+  const singleFlower = findSingleFlower(shapes, image);
   return {
     rows: groupIntoRows(flowers, image.width),
-    singlePicture: cutSingleFlower(shapes, image, labels),
+    singlePicture: singleFlower
+      ? cutOut(singleFlower, image, labels)
+      : toSmallPicture(image.canvas),
+    hasSingleFlower: singleFlower !== null,
   };
 }
 
@@ -264,17 +269,15 @@ function cutOut(shape, image, labels) {
   return toSmallPicture(canvas);
 }
 
-/** Cuts out the largest shape. If none stands out clearly, keeps the whole picture. */
-function cutSingleFlower(shapes, image, labels) {
-  if (!shapes.length) return toSmallPicture(image.canvas);
+/** Finds the one flower in a close-up: the largest shape, if it clearly stands out. */
+function findSingleFlower(shapes, image) {
+  if (!shapes.length) return null;
   const largest = shapes.reduce((best, shape) =>
     shape.pixelCount > best.pixelCount ? shape : best,
   );
   const isLargeEnough = largest.width > image.width * 0.25 && largest.height > image.height * 0.25;
   const hasBackground = largest.pixelCount < image.width * image.height * 0.85;
-  return isLargeEnough && hasBackground
-    ? cutOut(largest, image, labels)
-    : toSmallPicture(image.canvas);
+  return isLargeEnough && hasBackground ? largest : null;
 }
 
 function toSmallPicture(canvas) {

@@ -45,8 +45,8 @@ async function savedFlowers() {
 const flowerButton = (name) => page.locator(`#flower-list [aria-label^="${name}"]`);
 const waitForNotice = (text) => page.waitForSelector(`#notice:has-text("${text}")`);
 
-async function chooseFile(button, file) {
-  page.once("filechooser", (chooser) => chooser.setFiles(file));
+async function chooseFiles(button, files) {
+  page.once("filechooser", (chooser) => chooser.setFiles(files));
   await page.click(button);
 }
 
@@ -115,10 +115,74 @@ async function testAddingFromScreenshot() {
 
 async function testRecordedFlowersAreSkipped() {
   await dropFile(AMARYLLIS_AND_SUNFLOWERS);
-  await waitForNotice("All 9 flowers");
-  await chooseFile("#add-from-screenshot", LILIES);
+  await waitForNotice("9 flowers found, already recorded.");
+  await chooseFiles("#add-from-screenshot", LILIES);
   await page.waitForSelector("text=4 new flowers found");
   await page.click("#cancel-screenshot");
+}
+
+/** Draws a screenshot as if the list had been scrolled, by cropping two lines out of the real one. */
+async function makeCrop(name, crop) {
+  const base64 = await page.evaluate(
+    async ({ source, crop }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${source}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#f5f5e5";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      const { left, top, width, height, toLeft, toTop } = crop;
+      context.drawImage(image, left, top, width, height, toLeft, toTop, width, height);
+      return canvas.toDataURL("image/png").split(",")[1];
+    },
+    { source: fs.readFileSync(AMARYLLIS_AND_SUNFLOWERS).toString("base64"), crop },
+  );
+  const file = path.join(temporaryFolder, name);
+  fs.writeFileSync(file, Buffer.from(base64, "base64"));
+  return file;
+}
+
+/** Runs before anything is recorded, and cancels, so the later steps start from an empty list. */
+async function testBatchImport() {
+  await page.waitForSelector("text=No flowers yet");
+  // Shows only the last 3 amaryllis; the full screenshot shows those and 2 more.
+  const overlap = { left: 1000, top: 260, width: 1000, height: 260, toLeft: 1000, toTop: 500 };
+  const partOfAmaryllis = await makeCrop("IMG_9.png", overlap);
+  const noFlowers = await makeCrop("IMG_11.png", {
+    ...overlap,
+    left: 0,
+    top: 0,
+    width: 1,
+    height: 1,
+  });
+  const notAPicture = path.join(temporaryFolder, "IMG_12.png");
+  fs.writeFileSync(notAPicture, "this is not a picture");
+
+  const files = [LILIES, notAPicture, noFlowers, AMARYLLIS_AND_SUNFLOWERS, partOfAmaryllis];
+  await chooseFiles("#add-from-screenshot", files);
+  await page.waitForSelector("text=13 new flowers found");
+  assert.equal(await page.textContent("#screenshot-left-out"), "Joined 3 that appeared twice.");
+  assert.equal(
+    await page.textContent("#screenshot-problem"),
+    "No flowers found in IMG_11.png, IMG_12.png.",
+  );
+  const rowSizes = await page.$$eval(".screenshot-row ul", (lists) =>
+    lists.map((list) => list.children.length),
+  );
+  assert.deepEqual(rowSizes, [5, 4, 4]);
+
+  // Typed names are not lost by accident.
+  await page.locator("[name=colorName]").first().fill("White");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  assert(await page.isVisible("#screenshot-dialog"));
+  assert.match(await page.textContent("#screenshot-error"), /not saved/);
+  if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT });
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#screenshot-dialog", { state: "hidden" });
 }
 
 async function testRecordingFormula() {
@@ -157,7 +221,7 @@ async function testAddingOneFlower() {
 
   await page.fill("#color-name", "<b>Test</b>");
   await page.locator("#rarity-choices label", { hasText: "Rainbow" }).click();
-  await chooseFile("#flower-picture", LILIES);
+  await chooseFiles("#flower-picture", LILIES);
   await page.waitForSelector("#flower-picture img");
   await page.click("#save-flower");
   await waitForNotice("<b>Test</b> amaryllis saved.");
@@ -193,7 +257,7 @@ async function testBackupAndUndo() {
   await flowerButton("Blush Amaryllis, made from").waitFor();
 
   await deleteBlush();
-  await chooseFile("#restore-backup", backup);
+  await chooseFiles("#restore-backup", backup);
   await waitForNotice("1 flower restored");
   const blush = (await savedFlowers()).find((flower) => flower.color === "Blush");
   assert.equal(blush.ways.length, 1);
@@ -234,6 +298,7 @@ async function run() {
   await page.goto(URL);
 
   const steps = [
+    testBatchImport,
     testAddingFromScreenshot,
     testRecordedFlowersAreSkipped,
     testRecordingFormula,

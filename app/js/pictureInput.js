@@ -7,32 +7,85 @@ import { hideNotice, showNotice } from "./notice.js";
 import { openScreenshotDialog } from "./screenshotDialog.js";
 import { state } from "./state.js";
 
-async function handlePicture(file) {
-  if (!file?.type.startsWith("image/")) return showNotice("That is not a picture.");
+const CANNOT_OPEN = "That picture could not be opened. Try a PNG or JPEG.";
 
-  showNotice("Cutting out flowers…");
-  let result;
+let isReading = false;
+
+async function handlePictures(files) {
+  const pictures = files.filter((file) => file.type.startsWith("image/")).sort(byFileName);
+  if (!pictures.length) return showNotice("That is not a picture.");
+
+  isReading = true;
   try {
-    result = cutFlowers(await createImageBitmap(file));
+    if (isFlowerFormOpen()) await usePictureInForm(pictures[0]);
+    else if (pictures.length === 1) await importOnePicture(pictures[0]);
+    else await importManyPictures(pictures);
+  } finally {
+    isReading = false;
+  }
+}
+
+/** Screenshots are numbered, so this puts them in the order they were taken. */
+function byFileName(first, second) {
+  return first.name.localeCompare(second.name, undefined, { numeric: true });
+}
+
+/** Returns what cutFlowers found, or null if the file cannot be opened. */
+async function readPicture(file, message) {
+  showNotice(message);
+  await nextPaint();
+  try {
+    return cutFlowers(await createImageBitmap(file));
   } catch {
-    return showNotice("That picture could not be opened. Try a PNG or JPEG.");
+    return null;
+  }
+}
+
+/** Lets the browser show the latest notice before the slow work starts. */
+function nextPaint() {
+  return new Promise((resolve) => setTimeout(resolve, 30));
+}
+
+async function usePictureInForm(file) {
+  const result = await readPicture(file, "Cutting out the flower…");
+  if (!result) return showNotice(CANNOT_OPEN);
+  hideNotice();
+  setFlowerFormPicture(result.rows.length ? result.rows[0][0].picture : result.singlePicture);
+}
+
+async function importOnePicture(file) {
+  const result = await readPicture(file, "Cutting out flowers…");
+  if (!result) return showNotice(CANNOT_OPEN);
+  hideNotice();
+  if (result.rows.length) await openScreenshotDialog(result.rows);
+  else openNewFlowerForm(result.singlePicture);
+}
+
+async function importManyPictures(files) {
+  const foundRows = [];
+  const unusedNames = [];
+
+  for (const [index, file] of files.entries()) {
+    const result = await readPicture(file, `Reading picture ${index + 1} of ${files.length}…`);
+    if (result?.rows.length) {
+      foundRows.push(...result.rows);
+    } else if (result?.hasSingleFlower) {
+      foundRows.push([{ picture: result.singlePicture, rarityId: "normal" }]);
+    } else {
+      unusedNames.push(file.name);
+    }
   }
   hideNotice();
 
-  const isScreenshot = result.rows.length > 0;
-  if (isFlowerFormOpen()) {
-    setFlowerFormPicture(isScreenshot ? result.rows[0][0].picture : result.singlePicture);
-  } else if (isScreenshot) {
-    await openScreenshotDialog(result.rows);
-  } else {
-    openNewFlowerForm(result.singlePicture);
-  }
+  const problem = unusedNames.length ? `No flowers found in ${unusedNames.join(", ")}.` : "";
+  if (foundRows.length) await openScreenshotDialog(foundRows, problem);
+  else showNotice(problem);
 }
 
 /** Pictures are welcome on the page itself and in the flower form, but not in the other dialogs. */
 function canTakePicture() {
   const isOtherDialogOpen = byId("screenshot-dialog").open || byId("rarity-dialog").open;
-  return state.isLoaded && !isOtherDialogOpen;
+  return state.isLoaded && !isReading && !isOtherDialogOpen;
 }
 
 // ---------- Dragging ----------
@@ -55,12 +108,17 @@ function hideDropTarget() {
 
 export function setUpPictureInput() {
   const fileInput = byId("picture-file");
-  byId("add-from-screenshot").addEventListener("click", () => fileInput.click());
-  byId("flower-picture").addEventListener("click", () => fileInput.click());
+  const chooseFiles = ({ allowMany }) => {
+    if (!canTakePicture()) return;
+    fileInput.multiple = allowMany;
+    fileInput.click();
+  };
+  byId("add-from-screenshot").addEventListener("click", () => chooseFiles({ allowMany: true }));
+  byId("flower-picture").addEventListener("click", () => chooseFiles({ allowMany: false }));
   fileInput.addEventListener("change", () => {
-    const [file] = fileInput.files;
-    fileInput.value = ""; // so that choosing the same file again still counts as a change
-    if (file) handlePicture(file);
+    const files = [...fileInput.files];
+    fileInput.value = ""; // so that choosing the same files again still counts as a change
+    if (files.length) handlePictures(files);
   });
 
   window.addEventListener("dragover", (event) => {
@@ -76,13 +134,15 @@ export function setUpPictureInput() {
     if (!isDraggingFile(event)) return;
     event.preventDefault();
     hideDropTarget();
-    if (canTakePicture()) handlePicture(event.dataTransfer.files[0]);
+    if (canTakePicture()) handlePictures([...event.dataTransfer.files]);
   });
 
   window.addEventListener("paste", (event) => {
-    const picture = [...event.clipboardData.files].find((file) => file.type.startsWith("image/"));
-    if (!picture || !canTakePicture()) return;
+    const pictures = [...event.clipboardData.files].filter((file) =>
+      file.type.startsWith("image/"),
+    );
+    if (!pictures.length || !canTakePicture()) return;
     event.preventDefault();
-    handlePicture(picture);
+    handlePictures(pictures);
   });
 }

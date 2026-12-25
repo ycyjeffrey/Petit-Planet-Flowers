@@ -19,7 +19,8 @@ Everything is in `app/js/`. Start with `main.js`.
 | `flowerList.js` | The main list, the search box and the rarity filter |
 | `formulaPopup.js` | The popup with a flower's parents |
 | `flowerForm.js` | The dialog for adding or editing one flower |
-| `screenshotDialog.js` | The dialog for naming flowers found in a screenshot |
+| `screenshotDialog.js` | The dialog for naming flowers found in screenshots |
+| `foundFlowers.js` | Leaves out recorded flowers, and joins screenshots that overlap |
 | `rarityEditor.js` | The "Edit rarities" dialog |
 | `pictureInput.js` | Dropping, pasting and choosing pictures |
 | `flowerCutter.js` | Cuts flowers out of a picture |
@@ -80,5 +81,7 @@ The scripts use longer names for these fields. `fromStored` and `toStored` in `a
 4. The tint of the base below a flower suggests its rarity. The blue tint comes from real screenshots; the golden one is a guess, and rainbow is not detected.
 
 A small fingerprint of each picture is compared with those already saved, to skip flowers you have recorded.
+
+When several screenshots are imported together, they are read in order of file name. The same fingerprints spot a flower that appears in two of them. Lines that share a flower become one line, so a species split across two screenshots is named once.
 
 The font is Cabin, under the license in `app/fonts/LICENSE`.

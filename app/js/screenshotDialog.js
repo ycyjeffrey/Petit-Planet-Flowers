@@ -1,7 +1,7 @@
-// The dialog for naming the flowers that were found in a screenshot.
+// The dialog for naming the flowers that were found in screenshots.
 
 import { saveFlower } from "./api.js";
-import { fingerprint, isSamePicture } from "./flowerCutter.js";
+import { collectNewFlowers } from "./foundFlowers.js";
 import { byId, escapeHtml, podHtml } from "./html.js";
 import { showNotice } from "./notice.js";
 import {
@@ -14,81 +14,38 @@ import {
   state,
 } from "./state.js";
 
-// Each row is one line of the screenshot, so its flowers share a species:
-// { species, flowers: [{ picture, rarityId, colorName, isSaved }] }
-let rows = [];
+let rows = []; // one per species, as described in foundFlowers.js
 let isSaving = false;
+let hasWarnedAboutNames = false;
 
-/** Opens the dialog with the flowers that are not recorded yet. */
-export async function openScreenshotDialog(foundRows) {
-  const recorded = await fingerprintRecordedFlowers();
-  let skippedCount = 0;
-  rows = [];
-
-  for (const foundRow of foundRows) {
-    const row = { species: "", flowers: [] };
-    for (const found of foundRow) {
-      const match = await findRecorded(found.picture, recorded);
-      if (match) {
-        skippedCount += 1;
-        row.species ||= match.species;
-      } else {
-        row.flowers.push({
-          ...found,
-          rarityId: existingRarityId(found.rarityId),
-          colorName: "",
-          isSaved: false,
-        });
-      }
-    }
-    if (row.flowers.length) rows.push(row);
-  }
-
-  if (!rows.length) {
-    showNotice(`All ${skippedCount} flowers in that screenshot are already recorded.`);
+/** Opens the dialog for the flowers of one or more screenshots. problem is shown at the top. */
+export async function openScreenshotDialog(foundRows, problem = "") {
+  const found = await collectNewFlowers(foundRows);
+  if (!found.rows.length) {
+    showNotice(`${countFlowers(found.recordedCount)} found, already recorded. ${problem}`);
     return;
   }
-  render(skippedCount);
+
+  rows = found.rows;
+  hasWarnedAboutNames = false;
+  render(describeLeftOut(found), problem);
   byId("screenshot-dialog").showModal();
 }
 
-// ---------- Spotting flowers that are already recorded ----------
-
-async function fingerprintRecordedFlowers() {
-  const recorded = [];
-  for (const flower of state.flowers) {
-    if (!flower.picture) continue;
-    try {
-      recorded.push({ flower, print: await fingerprint(flower.picture) });
-    } catch {
-      // A picture that cannot be read just isn't compared.
-    }
-  }
-  return recorded;
-}
-
-async function findRecorded(picture, recorded) {
-  const print = await fingerprint(picture);
-  return recorded.find((entry) => isSamePicture(entry.print, print))?.flower;
-}
-
-/** The guessed rarity may have been removed in "Edit rarities". */
-function existingRarityId(rarityId) {
-  const exists = state.rarities.some((rarity) => rarity.id === rarityId);
-  return exists ? rarityId : state.rarities[0].id;
+function describeLeftOut({ recordedCount, repeatedCount }) {
+  const sentences = [];
+  if (recordedCount) sentences.push(`Left out ${recordedCount} already recorded.`);
+  if (repeatedCount) sentences.push(`Joined ${repeatedCount} that appeared twice.`);
+  return sentences.join(" ");
 }
 
 // ---------- Drawing ----------
 
-function render(skippedCount) {
+function render(leftOut, problem) {
   const count = rows.reduce((total, row) => total + row.flowers.length, 0);
-  const skipped =
-    skippedCount === 1
-      ? "1 already recorded is left out."
-      : `${skippedCount} already recorded are left out.`;
-
   byId("screenshot-title").textContent = `${count} new ${count === 1 ? "flower" : "flowers"} found`;
-  byId("screenshot-skipped").textContent = skippedCount ? skipped : "";
+  byId("screenshot-left-out").textContent = leftOut;
+  byId("screenshot-problem").textContent = problem;
   byId("screenshot-rows").innerHTML = rows.map(rowHtml).join("");
   showError("");
   showSaving(false);
@@ -159,7 +116,7 @@ async function submitDialog() {
     species: cleanSpaces(row.species),
     rarityId: found.rarityId,
     picture: found.picture,
-    addedAt: Date.now() + index, // keeps the order of the screenshot
+    addedAt: Date.now() + index, // keeps the order of the screenshots
     formulas: [],
   }));
   for (const flower of newFlowers) {
@@ -188,12 +145,26 @@ async function submitDialog() {
   }
 }
 
+// ---------- Closing ----------
+
+/** The first try to close warns if names would be lost; the second one closes. */
+function closeUnlessNamesWouldBeLost() {
+  if (isSaving) return;
+  if (listNamedFlowers().length && !hasWarnedAboutNames) {
+    hasWarnedAboutNames = true;
+    showError("The names you typed are not saved. Cancel again to discard them.");
+    return;
+  }
+  byId("screenshot-dialog").close();
+}
+
 // ---------- Events ----------
 
 function handleInput(event) {
   const input = event.target;
   const row = rows[input.closest("[data-row-index]").dataset.rowIndex];
   showError("");
+  hasWarnedAboutNames = false;
 
   if (input.name === "species") {
     row.species = input.value;
@@ -208,7 +179,12 @@ function handleInput(event) {
 export function setUpScreenshotDialog() {
   const dialog = byId("screenshot-dialog");
   byId("screenshot-rows").addEventListener("input", handleInput);
-  byId("cancel-screenshot").addEventListener("click", () => dialog.close());
+  byId("cancel-screenshot").addEventListener("click", closeUnlessNamesWouldBeLost);
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    closeUnlessNamesWouldBeLost();
+  });
   dialog.addEventListener("submit", (event) => {
     event.preventDefault();
     submitDialog();

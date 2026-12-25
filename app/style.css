@@ -775,6 +775,24 @@ h3 {
   margin-top: 8px;
 }
 
+#screenshot-problem {
+  font-weight: 600;
+}
+
+/* Stays in sight while a long list of flowers scrolls. */
+#screenshot-dialog .dialog-actions {
+  position: sticky;
+  bottom: -26px; /* the padding of the dialog */
+  margin: 14px -32px -26px;
+  padding: 12px 32px 16px;
+  background: var(--page);
+  border-top: 3px dotted #c9c2a8;
+}
+
+#screenshot-dialog .error-message {
+  margin: 0;
+}
+
 /* ---------- Rarity dialog ---------- */
 
 .rarity-row {

@@ -37,12 +37,12 @@ A flower:
 
 ```json
 {
-  "color": "Blush",
-  "species": "Amaryllis",
-  "tier": "blue",
-  "img": "data:image/webp;base64,...",
-  "at": 9,
-  "ways": [{ "a": "white-amaryllis", "b": "red-amaryllis" }]
+    "color": "Blush",
+    "species": "Amaryllis",
+    "tier": "blue",
+    "img": "data:image/webp;base64,...",
+    "at": 9,
+    "ways": [{ "a": "white-amaryllis", "b": "red-amaryllis" }]
 }
 ```
 

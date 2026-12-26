@@ -29,6 +29,7 @@ It opens http://localhost:5178. Press Control-C in the Terminal window to stop i
 | `data/backups/` | One copy per day that you start the app; the newest 10 are kept |
 | `docs/how-it-works.md` | What each script does, the data format, the API and picture cutting |
 | `tests/` | Tests |
+| `.editorconfig`, `.prettierrc.json` | Code style: 4-space indentation, lines up to 100 characters |
 
 ## Go back to a backup
 

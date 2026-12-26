@@ -9,15 +9,15 @@ import { setUpRarityEditor } from "./rarityEditor.js";
 import { setUpScreenshotDialog } from "./screenshotDialog.js";
 
 async function refresh() {
-  try {
-    await reloadData();
-  } catch (error) {
-    if (!state.isLoaded) showStartupError(error.message);
-  }
+    try {
+        await reloadData();
+    } catch (error) {
+        if (!state.isLoaded) showStartupError(error.message);
+    }
 }
 
 function isAnyDialogOpen() {
-  return document.querySelector("dialog[open]") !== null;
+    return document.querySelector("dialog[open]") !== null;
 }
 
 setUpFlowerList();
@@ -33,5 +33,5 @@ refresh();
 
 // Pick up changes that were made in another tab.
 window.addEventListener("focus", () => {
-  if (!isAnyDialogOpen()) refresh();
+    if (!isAnyDialogOpen()) refresh();
 });

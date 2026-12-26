@@ -5,13 +5,13 @@ import { collectNewFlowers } from "./foundFlowers.js";
 import { byId, escapeHtml, podHtml } from "./html.js";
 import { showNotice } from "./notice.js";
 import {
-  cleanSpaces,
-  countFlowers,
-  createId,
-  fullName,
-  normalize,
-  reloadData,
-  state,
+    cleanSpaces,
+    countFlowers,
+    createId,
+    fullName,
+    normalize,
+    reloadData,
+    state,
 } from "./state.js";
 
 let rows = []; // one per species, as described in foundFlowers.js
@@ -20,173 +20,174 @@ let hasWarnedAboutNames = false;
 
 /** Opens the dialog for the flowers of one or more screenshots. problem is shown at the top. */
 export async function openScreenshotDialog(foundRows, problem = "") {
-  const found = await collectNewFlowers(foundRows);
-  if (!found.rows.length) {
-    showNotice(`${countFlowers(found.recordedCount)} found, already recorded. ${problem}`);
-    return;
-  }
+    const found = await collectNewFlowers(foundRows);
+    if (!found.rows.length) {
+        showNotice(`${countFlowers(found.recordedCount)} found, already recorded. ${problem}`);
+        return;
+    }
 
-  rows = found.rows;
-  hasWarnedAboutNames = false;
-  render(describeLeftOut(found), problem);
-  byId("screenshot-dialog").showModal();
+    rows = found.rows;
+    hasWarnedAboutNames = false;
+    render(describeLeftOut(found), problem);
+    byId("screenshot-dialog").showModal();
 }
 
 function describeLeftOut({ recordedCount, repeatedCount }) {
-  const sentences = [];
-  if (recordedCount) sentences.push(`Left out ${recordedCount} already recorded.`);
-  if (repeatedCount) sentences.push(`Joined ${repeatedCount} that appeared twice.`);
-  return sentences.join(" ");
+    const sentences = [];
+    if (recordedCount) sentences.push(`Left out ${recordedCount} already recorded.`);
+    if (repeatedCount) sentences.push(`Joined ${repeatedCount} that appeared twice.`);
+    return sentences.join(" ");
 }
 
 // ---------- Drawing ----------
 
 function render(leftOut, problem) {
-  const count = rows.reduce((total, row) => total + row.flowers.length, 0);
-  byId("screenshot-title").textContent = `${count} new ${count === 1 ? "flower" : "flowers"} found`;
-  byId("screenshot-left-out").textContent = leftOut;
-  byId("screenshot-problem").textContent = problem;
-  byId("screenshot-rows").innerHTML = rows.map(rowHtml).join("");
-  showError("");
-  showSaving(false);
+    const count = rows.reduce((total, row) => total + row.flowers.length, 0);
+    byId("screenshot-title").textContent =
+        `${count} new ${count === 1 ? "flower" : "flowers"} found`;
+    byId("screenshot-left-out").textContent = leftOut;
+    byId("screenshot-problem").textContent = problem;
+    byId("screenshot-rows").innerHTML = rows.map(rowHtml).join("");
+    showError("");
+    showSaving(false);
 }
 
 function rowHtml(row, rowIndex) {
-  return `
-    <div class="screenshot-row" data-row-index="${rowIndex}">
-      <label class="field">
-        Species
-        <input name="species" list="species-suggestions" value="${escapeHtml(row.species)}" autocomplete="off">
-      </label>
-      <ul>${row.flowers.map(foundFlowerHtml).join("")}</ul>
-    </div>`;
+    return `
+        <div class="screenshot-row" data-row-index="${rowIndex}">
+            <label class="field">
+                Species
+                <input name="species" list="species-suggestions" value="${escapeHtml(row.species)}" autocomplete="off">
+            </label>
+            <ul>${row.flowers.map(foundFlowerHtml).join("")}</ul>
+        </div>`;
 }
 
 function foundFlowerHtml(flower, flowerIndex) {
-  const options = state.rarities.map((rarity) => {
-    const selected = rarity.id === flower.rarityId ? "selected" : "";
-    return `<option value="${escapeHtml(rarity.id)}" ${selected}>${escapeHtml(rarity.name)}</option>`;
-  });
-  return `
-    <li data-flower-index="${flowerIndex}">
-      <div class="found-flower">${podHtml(flower)}</div>
-      <input name="colorName" placeholder="Color name" aria-label="Color name" autocomplete="off">
-      <select name="rarityId" aria-label="Rarity">${options.join("")}</select>
-    </li>`;
+    const options = state.rarities.map((rarity) => {
+        const selected = rarity.id === flower.rarityId ? "selected" : "";
+        return `<option value="${escapeHtml(rarity.id)}" ${selected}>${escapeHtml(rarity.name)}</option>`;
+    });
+    return `
+        <li data-flower-index="${flowerIndex}">
+            <div class="found-flower">${podHtml(flower)}</div>
+            <input name="colorName" placeholder="Color name" aria-label="Color name" autocomplete="off">
+            <select name="rarityId" aria-label="Rarity">${options.join("")}</select>
+        </li>`;
 }
 
 function showError(message) {
-  byId("screenshot-error").textContent = message;
+    byId("screenshot-error").textContent = message;
 }
 
 function showSaving(saving) {
-  isSaving = saving;
-  byId("save-screenshot").disabled = saving;
-  byId("save-screenshot").textContent = saving ? "Saving…" : "Save named flowers";
+    isSaving = saving;
+    byId("save-screenshot").disabled = saving;
+    byId("save-screenshot").textContent = saving ? "Saving…" : "Save named flowers";
 }
 
 // ---------- Saving ----------
 
 /** Pairs each named flower with its row, leaving out those saved before an earlier attempt failed. */
 function listNamedFlowers() {
-  return rows.flatMap((row, rowIndex) =>
-    row.flowers
-      .filter((found) => cleanSpaces(found.colorName) && !found.isSaved)
-      .map((found) => ({ found, row, rowIndex })),
-  );
+    return rows.flatMap((row, rowIndex) =>
+        row.flowers
+            .filter((found) => cleanSpaces(found.colorName) && !found.isSaved)
+            .map((found) => ({ found, row, rowIndex })),
+    );
 }
 
 async function submitDialog() {
-  if (isSaving) return;
+    if (isSaving) return;
 
-  const named = listNamedFlowers();
-  if (!named.length) return showError("Give at least one flower a color name.");
+    const named = listNamedFlowers();
+    if (!named.length) return showError("Give at least one flower a color name.");
 
-  const rowWithoutSpecies = named.find(({ row }) => !cleanSpaces(row.species));
-  if (rowWithoutSpecies) {
-    const rowElement = byId("screenshot-rows").children[rowWithoutSpecies.rowIndex];
-    rowElement.querySelector("[name=species]").focus();
-    return showError("Give that row a species.");
-  }
-
-  const usedNames = new Set(state.flowers.map((flower) => normalize(fullName(flower))));
-  const newFlowers = named.map(({ found, row }, index) => ({
-    id: createId(),
-    colorName: cleanSpaces(found.colorName),
-    species: cleanSpaces(row.species),
-    rarityId: found.rarityId,
-    picture: found.picture,
-    addedAt: Date.now() + index, // keeps the order of the screenshots
-    formulas: [],
-  }));
-  for (const flower of newFlowers) {
-    const name = normalize(fullName(flower));
-    if (usedNames.has(name)) {
-      return showError(
-        `${fullName(flower)} is already in your dictionary, or is named twice here.`,
-      );
+    const rowWithoutSpecies = named.find(({ row }) => !cleanSpaces(row.species));
+    if (rowWithoutSpecies) {
+        const rowElement = byId("screenshot-rows").children[rowWithoutSpecies.rowIndex];
+        rowElement.querySelector("[name=species]").focus();
+        return showError("Give that row a species.");
     }
-    usedNames.add(name);
-  }
 
-  showSaving(true);
-  try {
-    for (const [index, flower] of newFlowers.entries()) {
-      await saveFlower(flower);
-      named[index].found.isSaved = true;
+    const usedNames = new Set(state.flowers.map((flower) => normalize(fullName(flower))));
+    const newFlowers = named.map(({ found, row }, index) => ({
+        id: createId(),
+        colorName: cleanSpaces(found.colorName),
+        species: cleanSpaces(row.species),
+        rarityId: found.rarityId,
+        picture: found.picture,
+        addedAt: Date.now() + index, // keeps the order of the screenshots
+        formulas: [],
+    }));
+    for (const flower of newFlowers) {
+        const name = normalize(fullName(flower));
+        if (usedNames.has(name)) {
+            return showError(
+                `${fullName(flower)} is already in your dictionary, or is named twice here.`,
+            );
+        }
+        usedNames.add(name);
     }
-    await reloadData();
-    byId("screenshot-dialog").close();
-    showNotice(`${countFlowers(newFlowers.length)} saved.`);
-  } catch (error) {
-    showError(error.message);
-  } finally {
-    showSaving(false);
-  }
+
+    showSaving(true);
+    try {
+        for (const [index, flower] of newFlowers.entries()) {
+            await saveFlower(flower);
+            named[index].found.isSaved = true;
+        }
+        await reloadData();
+        byId("screenshot-dialog").close();
+        showNotice(`${countFlowers(newFlowers.length)} saved.`);
+    } catch (error) {
+        showError(error.message);
+    } finally {
+        showSaving(false);
+    }
 }
 
 // ---------- Closing ----------
 
 /** The first try to close warns if names would be lost; the second one closes. */
 function closeUnlessNamesWouldBeLost() {
-  if (isSaving) return;
-  if (listNamedFlowers().length && !hasWarnedAboutNames) {
-    hasWarnedAboutNames = true;
-    showError("The names you typed are not saved. Cancel again to discard them.");
-    return;
-  }
-  byId("screenshot-dialog").close();
+    if (isSaving) return;
+    if (listNamedFlowers().length && !hasWarnedAboutNames) {
+        hasWarnedAboutNames = true;
+        showError("The names you typed are not saved. Cancel again to discard them.");
+        return;
+    }
+    byId("screenshot-dialog").close();
 }
 
 // ---------- Events ----------
 
 function handleInput(event) {
-  const input = event.target;
-  const row = rows[input.closest("[data-row-index]").dataset.rowIndex];
-  showError("");
-  hasWarnedAboutNames = false;
+    const input = event.target;
+    const row = rows[input.closest("[data-row-index]").dataset.rowIndex];
+    showError("");
+    hasWarnedAboutNames = false;
 
-  if (input.name === "species") {
-    row.species = input.value;
-    return;
-  }
-  const item = input.closest("[data-flower-index]");
-  const found = row.flowers[item.dataset.flowerIndex];
-  found[input.name] = input.value; // colorName or rarityId
-  if (input.name === "rarityId") item.querySelector(".found-flower").innerHTML = podHtml(found);
+    if (input.name === "species") {
+        row.species = input.value;
+        return;
+    }
+    const item = input.closest("[data-flower-index]");
+    const found = row.flowers[item.dataset.flowerIndex];
+    found[input.name] = input.value; // colorName or rarityId
+    if (input.name === "rarityId") item.querySelector(".found-flower").innerHTML = podHtml(found);
 }
 
 export function setUpScreenshotDialog() {
-  const dialog = byId("screenshot-dialog");
-  byId("screenshot-rows").addEventListener("input", handleInput);
-  byId("cancel-screenshot").addEventListener("click", closeUnlessNamesWouldBeLost);
-  dialog.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    closeUnlessNamesWouldBeLost();
-  });
-  dialog.addEventListener("submit", (event) => {
-    event.preventDefault();
-    submitDialog();
-  });
+    const dialog = byId("screenshot-dialog");
+    byId("screenshot-rows").addEventListener("input", handleInput);
+    byId("cancel-screenshot").addEventListener("click", closeUnlessNamesWouldBeLost);
+    dialog.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        closeUnlessNamesWouldBeLost();
+    });
+    dialog.addEventListener("submit", (event) => {
+        event.preventDefault();
+        submitDialog();
+    });
 }

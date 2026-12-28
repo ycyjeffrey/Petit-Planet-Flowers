@@ -312,33 +312,55 @@ function toSmallPicture(canvas) {
 
 // ---------- Comparing pictures ----------
 
-const FINGERPRINT_SIZE = 8;
+const FINGERPRINT_SIZE = 8; // blocks per side
+const BLOCK_SIZE = 8; // pixels per side
 
-// Average per color channel. The same flower cut out twice differs by up to 8, and different
-// flowers by 14 or more.
+// Average per color channel. The same flower cut out of two screenshots differs by up to 8, and
+// different flowers by 14 or more.
 const MAX_DIFFERENCE = 11;
 
 /**
- * Shrinks a picture to 8 by 8 pixels, which is enough to recognize the same flower again.
- * Returns { colors, coverage }, where coverage says how much of each pixel the flower fills (0 to 255).
+ * Reduces a picture to the average colors of 8 by 8 blocks, which is enough to recognize the same
+ * flower again. The averages are calculated here, because letting the browser shrink the picture
+ * that far skips pixels, and then large and small screenshots of one flower look different.
+ *
+ * Returns { colors, coverage }, where coverage says how much of each block the flower fills (0 to 255).
  */
 export async function fingerprint(picture) {
     const image = new Image();
     image.src = picture;
     await image.decode();
 
-    const canvas = createCanvas(FINGERPRINT_SIZE, FINGERPRINT_SIZE);
+    const size = FINGERPRINT_SIZE * BLOCK_SIZE;
+    const canvas = createCanvas(size, size);
     const context = canvas.getContext("2d");
     context.imageSmoothingQuality = "high";
-    const readPixelData = () => context.getImageData(0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE).data;
+    const readBlocks = () => averageBlocks(context.getImageData(0, 0, size, size).data, size);
 
-    context.drawImage(image, 0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE);
-    const coverage = readPixelData().filter((_, index) => index % 4 === 3); // the alpha channel
+    context.drawImage(image, 0, 0, size, size);
+    const coverage = readBlocks().filter((_, index) => index % 4 === 3); // the alpha channel
 
     context.globalCompositeOperation = "destination-over"; // paints behind the flower
     context.fillStyle = "#f5f5e5";
-    context.fillRect(0, 0, FINGERPRINT_SIZE, FINGERPRINT_SIZE);
-    return { colors: readPixelData(), coverage };
+    context.fillRect(0, 0, size, size);
+    return { colors: readBlocks(), coverage };
+}
+
+/** Returns four averages (red, green, blue, alpha) for each block, one after another. */
+function averageBlocks(pixelData, size) {
+    const averages = new Array(FINGERPRINT_SIZE * FINGERPRINT_SIZE * 4).fill(0);
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const blockRow = Math.floor(y / BLOCK_SIZE);
+            const blockColumn = Math.floor(x / BLOCK_SIZE);
+            const block = (blockRow * FINGERPRINT_SIZE + blockColumn) * 4;
+            const pixel = (y * size + x) * 4;
+            for (let channel = 0; channel < 4; channel++) {
+                averages[block + channel] += pixelData[pixel + channel] / BLOCK_SIZE ** 2;
+            }
+        }
+    }
+    return averages;
 }
 
 /** Averages over the flower only. Otherwise the empty space around a slim one hides its color. */

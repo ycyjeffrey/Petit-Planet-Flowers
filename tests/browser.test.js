@@ -15,6 +15,7 @@ const URL = `http://localhost:${PORT}`;
 const PROJECT_FOLDER = path.join(__dirname, "..");
 const LILIES = path.join(__dirname, "pictures", "lilies.png");
 const BELLFLOWERS = path.join(__dirname, "pictures", "bellflowers.png");
+const PURPLE_LILY = path.join(__dirname, "pictures", "purple-lily.jpg");
 const AMARYLLIS_AND_SUNFLOWERS = path.join(__dirname, "pictures", "amaryllis-sunflowers.png");
 
 const temporaryFolder = fs.mkdtempSync(path.join(os.tmpdir(), "flowers-"));
@@ -196,6 +197,15 @@ async function testSlimFlowers() {
     await page.click("#cancel-screenshot");
 }
 
+async function testPurpleRarity() {
+    await chooseFiles("#add-from-screenshot", PURPLE_LILY);
+    await page.waitForSelector("text=5 new flowers found");
+    const rarities = await page.$$eval("[name=rarityId]", (all) => all.map((one) => one.value));
+    assert.deepEqual(rarities, ["normal", "normal", "normal", "blue", "purple"]);
+    if (process.env.PURPLE_SHOT) await page.screenshot({ path: process.env.PURPLE_SHOT });
+    await page.click("#cancel-screenshot");
+}
+
 async function testRecordingFormula() {
     await flowerButton("Blush Amaryllis").click();
     await page.locator(".parent-slot").first().click();
@@ -234,14 +244,14 @@ async function testAddingOneFlower() {
     assert.match(await page.textContent("#flower-error"), /already in your dictionary/);
 
     await page.fill("#color-name", "<b>Test</b>");
-    await page.locator("#rarity-choices label", { hasText: "Rainbow" }).click();
+    await page.locator("#rarity-choices label", { hasText: "Purple" }).click();
     await chooseFiles("#flower-picture", LILIES);
     await page.waitForSelector("#flower-picture img");
     await page.click("#save-flower");
     await waitForNotice("<b>Test</b> amaryllis saved.");
 
     const saved = (await savedFlowers()).find((flower) => flower.color === "<b>Test</b>");
-    assert.equal(saved.tier, "rainbow");
+    assert.equal(saved.tier, "purple");
     assert.match(saved.img, /^data:image\/webp/);
     await flowerButton("<b>Test</b>").click();
     await page.click("#delete-flower");
@@ -279,7 +289,7 @@ async function testBackupAndUndo() {
 
 async function testEditingRarities() {
     await page.click("#edit-rarities");
-    await page.locator("#rarity-rows [name=name]").nth(2).fill("Gold");
+    await page.locator("#rarity-rows [name=name]").nth(3).fill("Gold");
     await page.click("#add-rarity");
     await page.locator("#rarity-rows [name=name]").nth(4).fill("Mystery");
     await page.click("#rarity-dialog .primary-button");
@@ -287,7 +297,7 @@ async function testEditingRarities() {
     const names = await page.locator("#rarity-filter button").allTextContents();
     assert.deepEqual(
         names.map((name) => name.trim()),
-        ["All", "Normal", "Blue", "Gold", "Rainbow", "Mystery"],
+        ["All", "Normal", "Blue", "Purple", "Gold", "Mystery"],
     );
 }
 
@@ -316,6 +326,7 @@ async function run() {
         testAddingFromScreenshot,
         testRecordedFlowersAreSkipped,
         testSlimFlowers,
+        testPurpleRarity,
         testRecordingFormula,
         testFormulaPopup,
         testAddingOneFlower,

@@ -5,14 +5,14 @@ import { fetchData } from "./api.js";
 const DEFAULT_RARITIES = [
     { id: "normal", name: "Normal", c: "#c9c9c2" },
     { id: "blue", name: "Blue", c: "#8fc0c8" },
+    { id: "purple", name: "Purple", c: "#b39cc9" },
     { id: "golden", name: "Golden", c: "#efb93a" },
-    { id: "rainbow", name: "Rainbow", c: "rainbow" },
 ];
 
 export const state = {
     isLoaded: false,
     flowers: [],
-    rarities: DEFAULT_RARITIES, // "c" is the color: a hex code or "rainbow"
+    rarities: DEFAULT_RARITIES, // "c" is the color, as a hex code
 };
 
 const listeners = [];

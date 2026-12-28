@@ -60,7 +60,7 @@ The scripts use longer names for these fields. `fromStored` and `toStored` in `a
 - `at` sets the order: a small number, or the time it was added.
 - `ways` lists the formulas. `a` and `b` are ids of other flowers. If a parent is deleted, the formula is hidden, and it returns if the parent is restored.
 
-`settings` holds one row, `rarities`: a list of `{ "id", "name", "c" }`, where `c` is a hex color or `"rainbow"`. Until you edit the rarities, the row is absent and the page uses the defaults in `state.js`.
+`settings` holds one row, `rarities`: a list of `{ "id", "name", "c" }`, where `c` is a hex color. Until you edit the rarities, the row is absent and the page uses the defaults in `state.js`.
 
 ## API
 
@@ -78,7 +78,7 @@ The scripts use longer names for these fields. `fromStored` and `toStored` in `a
 1. It floods in from the edges over pale pixels. Undiscovered silhouettes are pale too, so they count as background.
 2. What remains falls into separate shapes. Shapes the size of an index flower are kept, compared with the width of the picture. Slim ones with a long stem, such as bellflowers, count too.
 3. Each is trimmed and saved at up to 176 px.
-4. The tint of the base below a flower suggests its rarity. The blue tint comes from real screenshots; the golden one is a guess, and rainbow is not detected.
+4. The tint of the base below a flower suggests its rarity. The blue and purple tints come from real screenshots; the golden one is still a guess.
 
 A small fingerprint of each picture is compared with those already saved, to skip flowers you have recorded. Only the area the flower covers counts, so slim flowers that differ in color are kept apart.
 

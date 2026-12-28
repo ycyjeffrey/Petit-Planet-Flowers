@@ -208,31 +208,45 @@ function groupIntoRows(flowers, imageWidth) {
 
 // ---------- Guessing the rarity ----------
 
-/**
- * In the game, the base below a flower is tinted by rarity, most strongly at its lower edge.
- * Rainbow is not recognized.
- */
+/** In the game, the base below a flower is tinted by rarity, most strongly at its lower edge. */
 function guessRarity(shape, image, labels) {
-    const tints = listTintsBelow(shape, image, labels);
-    if (Math.min(...tints) < -5) return "blue";
-    if (Math.max(...tints) > 45) return "golden";
+    const colors = listColorsBelow(shape, image, labels);
+    if (colors.some(isPurpleTint)) return "purple";
+    if (colors.some(isBlueTint)) return "blue";
+    if (colors.some(isGoldenTint)) return "golden";
     return "normal";
 }
 
+// An untinted base is a warm grey: red and green are equal, and blue is a little lower.
+
+function isPurpleTint({ red, green, blue }) {
+    return red - green > 6 && blue - green > 6;
+}
+
+function isBlueTint({ red, blue }) {
+    return blue - red > 5;
+}
+
+/** A guess: no screenshot with a golden flower has been seen yet. */
+function isGoldenTint({ red, blue }) {
+    return red - blue > 45;
+}
+
 /**
- * Reads the colors straight below the flower, as red minus blue. Flowers hang at different heights,
- * so the lower edge of the base can be anywhere in this stretch. Buttons in front are skipped.
+ * Reads the colors straight below the flower. Flowers hang at different heights, so the lower
+ * edge of the base can be anywhere in this stretch. Buttons in front are skipped.
  */
-function listTintsBelow(shape, image, labels) {
+function listColorsBelow(shape, image, labels) {
     const x = Math.round((shape.left + shape.right) / 2);
-    const furthest = Math.min(shape.bottom + Math.round(image.width * 0.02), image.height - 1);
-    const tints = [];
+    const furthest = Math.min(shape.bottom + Math.round(image.width * 0.028), image.height - 1);
+    const colors = [];
     for (let y = shape.bottom + 1; y <= furthest; y++) {
         const pixel = y * image.width + x;
         if (labels[pixel] !== BACKGROUND) continue;
-        tints.push(image.data[pixel * 4] - image.data[pixel * 4 + 2]);
+        const [red, green, blue] = image.data.slice(pixel * 4, pixel * 4 + 3);
+        colors.push({ red, green, blue });
     }
-    return tints;
+    return colors;
 }
 
 // ---------- Cutting out ----------

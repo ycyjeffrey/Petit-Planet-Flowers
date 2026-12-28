@@ -1,6 +1,8 @@
 # Your flowers. Kept out of Git so that switching branches can never change them.
 data/
 
+learning/
+
 __pycache__/
 node_modules/
 .DS_Store

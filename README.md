@@ -25,7 +25,7 @@ It opens http://localhost:5178. Press Control-C in the Terminal window to stop i
 
 ## How to use the application
 
-- **Open the page:** type http://localhost:5178 in your browser.
+- **Open the page:** type http://localhost:5178 (or other port that you chose) in your browser.
 - **Add many flowers:** drop one or more index screenshots onto the page, or click "From screenshots" and select them all. Name the ones you want. If something was read wrongly, click the "×" on it to leave it out.
 - **Add or edit one:** click "Add flower", or click any flower in the list.
 - **Record a formula:** in the flower's form, pick its two parents under "Made from". The parents must already be in the dictionary. A flower can be its own parent, once it is saved.

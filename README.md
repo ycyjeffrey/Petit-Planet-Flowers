@@ -10,7 +10,7 @@ Double-click `start.command`, or run:
 python3 server.py
 ```
 
-It opens http://localhost:5178. Press Control-C in the Terminal window to stop it. It needs only Python 3.8 or later, with nothing to install.
+It opens http://localhost:5178. Press Control-C in the Terminal window to stop it. It needs only Python 3.8 or later, with nothing to install. If another program already uses port 5178, choose another one with `--port`, for example `python3 server.py --port 5179`, and open http://localhost:5179 instead.
 
 ## Use it
 

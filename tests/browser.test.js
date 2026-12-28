@@ -16,6 +16,7 @@ const PROJECT_FOLDER = path.join(__dirname, "..");
 const LILIES = path.join(__dirname, "pictures", "lilies.png");
 const BELLFLOWERS = path.join(__dirname, "pictures", "bellflowers.png");
 const PURPLE_LILY = path.join(__dirname, "pictures", "purple-lily.jpg");
+const SMALL_SUNFLOWERS = path.join(__dirname, "pictures", "small-sunflowers.jpg");
 const AMARYLLIS_AND_SUNFLOWERS = path.join(__dirname, "pictures", "amaryllis-sunflowers.png");
 
 const temporaryFolder = fs.mkdtempSync(path.join(os.tmpdir(), "flowers-"));
@@ -206,6 +207,42 @@ async function testPurpleRarity() {
     await page.click("#cancel-screenshot");
 }
 
+/** The recorded sunflowers came from a larger screenshot. Only the fifth sunflower is new. */
+async function testSmallerScreenshotIsRecognized() {
+    await chooseFiles("#add-from-screenshot", SMALL_SUNFLOWERS);
+    await page.waitForSelector("text=1 new flower found");
+    assert.equal(await page.textContent("#screenshot-left-out"), "Left out 4 already recorded.");
+    assert.equal(await page.inputValue("[name=species]"), "Sunflower");
+    await page.click("#cancel-screenshot");
+}
+
+async function testRemovingFoundFlowers() {
+    const recordedBefore = (await savedFlowers()).length;
+    await chooseFiles("#add-from-screenshot", [BELLFLOWERS, LILIES]);
+    await page.waitForSelector("text=8 new flowers found");
+    const flowerRows = page.locator(".screenshot-row");
+    const colorNames = page.locator("[name=colorName]");
+    await colorNames.nth(0).fill("Wrong");
+    await colorNames.nth(1).fill("Kept");
+    if (process.env.REMOVE_SHOT) await page.screenshot({ path: process.env.REMOVE_SHOT });
+
+    await page.locator("[data-remove]").first().click();
+    await page.waitForSelector("text=7 new flowers found");
+    assert.equal(await colorNames.first().inputValue(), "Kept");
+
+    // A line without flowers goes away, and the line below it still works.
+    for (let left = 3; left > 0; left--) await page.locator("[data-remove]").first().click();
+    assert.equal(await flowerRows.count(), 1);
+    await colorNames.first().fill("White");
+    await page.click("#save-screenshot");
+    assert.equal(await page.textContent("#screenshot-error"), "Give that row a species.");
+
+    // Removing the last flower closes the dialog, and nothing was saved.
+    for (let left = 4; left > 0; left--) await page.locator("[data-remove]").first().click();
+    await page.waitForSelector("#screenshot-dialog", { state: "hidden" });
+    assert.equal((await savedFlowers()).length, recordedBefore);
+}
+
 async function testRecordingFormula() {
     await flowerButton("Blush Amaryllis").click();
     await page.locator(".parent-slot").first().click();
@@ -327,6 +364,8 @@ async function run() {
         testRecordedFlowersAreSkipped,
         testSlimFlowers,
         testPurpleRarity,
+        testSmallerScreenshotIsRecognized,
+        testRemovingFoundFlowers,
         testRecordingFormula,
         testFormulaPopup,
         testAddingOneFlower,

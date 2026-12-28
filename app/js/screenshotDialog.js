@@ -42,14 +42,22 @@ function describeLeftOut({ recordedCount, repeatedCount }) {
 // ---------- Drawing ----------
 
 function render(leftOut, problem) {
-    const count = rows.reduce((total, row) => total + row.flowers.length, 0);
-    byId("screenshot-title").textContent =
-        `${count} new ${count === 1 ? "flower" : "flowers"} found`;
+    showCount();
     byId("screenshot-left-out").textContent = leftOut;
     byId("screenshot-problem").textContent = problem;
     byId("screenshot-rows").innerHTML = rows.map(rowHtml).join("");
     showError("");
     showSaving(false);
+}
+
+function showCount() {
+    const count = countRemaining();
+    byId("screenshot-title").textContent =
+        `${count} new ${count === 1 ? "flower" : "flowers"} found`;
+}
+
+function countRemaining() {
+    return rows.flatMap((row) => row.flowers).filter((found) => !found.isRemoved).length;
 }
 
 function rowHtml(row, rowIndex) {
@@ -70,6 +78,7 @@ function foundFlowerHtml(flower, flowerIndex) {
     });
     return `
         <li data-flower-index="${flowerIndex}">
+            <button type="button" class="remove-found" data-remove aria-label="Remove this flower" title="Remove">×</button>
             <div class="found-flower">${podHtml(flower)}</div>
             <input name="colorName" placeholder="Color name" aria-label="Color name" autocomplete="off">
             <select name="rarityId" aria-label="Rarity">${options.join("")}</select>
@@ -88,11 +97,14 @@ function showSaving(saving) {
 
 // ---------- Saving ----------
 
-/** Pairs each named flower with its row, leaving out those saved before an earlier attempt failed. */
+/**
+ * Pairs each named flower with its row, leaving out removed ones and those saved before an earlier
+ * attempt failed.
+ */
 function listNamedFlowers() {
     return rows.flatMap((row, rowIndex) =>
         row.flowers
-            .filter((found) => cleanSpaces(found.colorName) && !found.isSaved)
+            .filter((found) => cleanSpaces(found.colorName) && !found.isSaved && !found.isRemoved)
             .map((found) => ({ found, row, rowIndex })),
     );
 }
@@ -105,8 +117,8 @@ async function submitDialog() {
 
     const rowWithoutSpecies = named.find(({ row }) => !cleanSpaces(row.species));
     if (rowWithoutSpecies) {
-        const rowElement = byId("screenshot-rows").children[rowWithoutSpecies.rowIndex];
-        rowElement.querySelector("[name=species]").focus();
+        const { rowIndex } = rowWithoutSpecies;
+        document.querySelector(`[data-row-index="${rowIndex}"] [name=species]`).focus();
         return showError("Give that row a species.");
     }
 
@@ -177,9 +189,28 @@ function handleInput(event) {
     if (input.name === "rarityId") item.querySelector(".found-flower").innerHTML = podHtml(found);
 }
 
+/** The "x" on a flower: takes it out of this import. Nothing that is recorded changes. */
+function handleClick(event) {
+    const button = event.target.closest("[data-remove]");
+    if (!button || isSaving) return;
+    const item = button.closest("[data-flower-index]");
+    const rowElement = button.closest("[data-row-index]");
+    rows[rowElement.dataset.rowIndex].flowers[item.dataset.flowerIndex].isRemoved = true;
+
+    if (!countRemaining()) {
+        byId("screenshot-dialog").close();
+        return;
+    }
+    item.remove();
+    if (!rowElement.querySelector("[data-flower-index]")) rowElement.remove();
+    showCount();
+    showError("");
+}
+
 export function setUpScreenshotDialog() {
     const dialog = byId("screenshot-dialog");
     byId("screenshot-rows").addEventListener("input", handleInput);
+    byId("screenshot-rows").addEventListener("click", handleClick);
     byId("cancel-screenshot").addEventListener("click", closeUnlessNamesWouldBeLost);
     dialog.addEventListener("keydown", (event) => {
         if (event.key !== "Escape") return;

@@ -8,7 +8,7 @@ import { state } from "./state.js";
  * foundRows are the lines of all screenshots, one after another, each a list of { picture, rarityId }.
  *
  * Returns { rows, recordedCount, repeatedCount }. Each row is one species:
- * { species, flowers: [{ picture, rarityId, colorName, isSaved }] }
+ * { species, flowers: [{ picture, rarityId, colorName, isSaved, isRemoved }] }
  */
 export async function collectNewFlowers(foundRows) {
     const recorded = await fingerprintRecordedFlowers();
@@ -43,6 +43,7 @@ export async function collectNewFlowers(foundRows) {
                 rarityId: existingRarityId(found.rarityId),
                 colorName: "",
                 isSaved: false,
+                isRemoved: false,
             });
         }
     }

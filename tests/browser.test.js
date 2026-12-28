@@ -271,6 +271,27 @@ async function testFormulaPopup() {
     await page.waitForSelector(".is-highlighted");
 }
 
+/** Some flowers can be bred from themselves. */
+async function testSelfBreeding() {
+    await flowerButton("Green Sunflower").click();
+    await page.locator(".parent-slot").first().click();
+    await chooseParent("green sun");
+    await chooseParent("green sun");
+    await page.click("#save-flower");
+    await waitForNotice("Green Sunflower saved.");
+    const green = (await savedFlowers()).find((flower) => flower.color === "Green");
+    assert.deepEqual(green.ways, [{ a: green.id, b: green.id }]);
+
+    await flowerButton("Green Sunflower").hover();
+    await page.waitForSelector("#formula-popup.is-visible");
+    const parents = await page.locator("#formula-popup button").allTextContents();
+    assert.deepEqual(
+        parents.map((name) => name.trim()),
+        ["Green Sunflower", "Green Sunflower"],
+    );
+    if (process.env.SELF_SHOT) await page.screenshot({ path: process.env.SELF_SHOT });
+}
+
 async function testAddingOneFlower() {
     await page.click("#add-flower");
     await page.click("#save-flower");
@@ -368,6 +389,7 @@ async function run() {
         testRemovingFoundFlowers,
         testRecordingFormula,
         testFormulaPopup,
+        testSelfBreeding,
         testAddingOneFlower,
         testSearchAndFilter,
         testBackupAndUndo,

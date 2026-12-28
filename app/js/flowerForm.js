@@ -146,12 +146,14 @@ function isOpenSlot(formulaIndex, parentIndex) {
     return openSlot?.formulaIndex === formulaIndex && openSlot.parentIndex === parentIndex;
 }
 
-/** Lists the flowers that can be a parent, with the same species first. */
+/**
+ * Lists the flowers that can be a parent, with the same species first. The flower being edited is
+ * listed too, because some flowers can be bred from themselves.
+ */
 function renderParentOptions() {
     const searchText = normalize(byId("parent-search").value);
     const isSameSpecies = (flower) => isSameText(flower.species, draft.species);
     const options = state.flowers
-        .filter((flower) => flower.id !== draft.id)
         .filter((flower) => normalize(fullName(flower)).includes(searchText))
         .sort(
             (first, second) =>

@@ -58,7 +58,7 @@ The scripts use longer names for these fields. `fromStored` and `toStored` in `a
 
 - `tier` is the id of a rarity.
 - `at` sets the order: a small number, or the time it was added.
-- `ways` lists the formulas. `a` and `b` are ids of other flowers. If a parent is deleted, the formula is hidden, and it returns if the parent is restored.
+- `ways` lists the formulas. `a` and `b` are the ids of the parents, which can include the flower itself. If a parent is deleted, the formula is hidden, and it returns if the parent is restored.
 
 `settings` holds one row, `rarities`: a list of `{ "id", "name", "c" }`, where `c` is a hex color. Until you edit the rarities, the row is absent and the page uses the defaults in `state.js`.
 

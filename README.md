@@ -16,7 +16,7 @@ It opens http://localhost:5178. Press Control-C in the Terminal window to stop i
 
 - **Add many flowers:** drop one or more index screenshots onto the page, or click "From screenshots" and select them all. Name the ones you want. Screenshots may overlap: a flower that appears twice is listed once. If something was read wrongly, click the "×" on it to leave it out.
 - **Add or edit one:** click "Add flower", or click any flower in the list.
-- **Record a formula:** in the flower's form, pick its two parents under "Made from". The parents must already be in the dictionary.
+- **Record a formula:** in the flower's form, pick its two parents under "Made from". The parents must already be in the dictionary. A flower can be its own parent, once it is saved.
 - **See a formula:** hover over a flower that has the two-dot badge. Each dot shows a parent's rarity.
 
 ## What is in this folder

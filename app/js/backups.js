@@ -51,7 +51,7 @@ async function restoreBackup(file) {
     if (!missingFlowers.length) return showNotice("Everything in that backup is already here.");
 
     try {
-        const missingRarities = findMissingRarities(backup.tiers);
+        const missingRarities = findMissingRarities(backup.tiers, missingFlowers);
         if (missingRarities.length) await saveRarities([...state.rarities, ...missingRarities]);
         for (const flower of missingFlowers) await saveFlower(flower);
         await reloadData();
@@ -95,11 +95,13 @@ function findMissingFlowers(backupFlowers) {
         }));
 }
 
-function findMissingRarities(backupRarities) {
+/** Only the rarities that the restored flowers need. */
+function findMissingRarities(backupRarities, restoredFlowers) {
     if (!Array.isArray(backupRarities)) return [];
     return backupRarities
         .filter((rarity) => rarity?.id && rarity.name)
         .filter((rarity) => !state.rarities.some((current) => current.id === rarity.id))
+        .filter((rarity) => restoredFlowers.some((flower) => flower.rarityId === rarity.id))
         .map((rarity) => ({
             id: String(rarity.id),
             name: String(rarity.name),

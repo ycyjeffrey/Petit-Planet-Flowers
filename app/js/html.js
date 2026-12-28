@@ -3,7 +3,6 @@
 import { state } from "./state.js";
 
 const FALLBACK_COLOR = "#c9c9c2";
-const RAINBOW = "linear-gradient(90deg, #f39a9a, #f3cf7a, #9fd49a, #8fbfe6, #c3a2e0)";
 
 export function byId(id) {
     return document.getElementById(id);
@@ -18,9 +17,8 @@ export function hexOrFallback(color) {
     return /^#[0-9a-f]{6}$/i.test(color) ? color : FALLBACK_COLOR;
 }
 
-/** A CSS background for a color, which is a hex code or "rainbow". */
-export function tintOf(color) {
-    if (color === "rainbow") return RAINBOW;
+/** A CSS background that is one plain color. */
+function tintOf(color) {
     const hex = hexOrFallback(color);
     return `linear-gradient(${hex}, ${hex})`;
 }

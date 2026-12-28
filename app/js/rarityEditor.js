@@ -1,10 +1,10 @@
 // The dialog for renaming, recoloring, adding and removing rarities.
 
 import { saveRarities } from "./api.js";
-import { byId, escapeHtml, hexOrFallback, raritySwatchHtml } from "./html.js";
+import { byId, escapeHtml, hexOrFallback } from "./html.js";
 import { cleanSpaces, countFlowers, createId, reloadData, state } from "./state.js";
 
-const NEW_RARITY_COLOR = "#b79ad6";
+const NEW_RARITY_COLOR = "#a9c98a";
 
 let draftRarities = [];
 
@@ -18,7 +18,7 @@ function rowHtml(rarity, index) {
     const removeButton = `<button type="button" class="text-button" data-remove>Remove</button>`;
     return `
         <div class="rarity-row" data-index="${index}">
-            ${rarity.c === "rainbow" ? raritySwatchHtml(rarity) : colorInput}
+            ${colorInput}
             <input name="name" value="${escapeHtml(rarity.name)}" aria-label="Name" autocomplete="off">
             ${usedBy ? `<span>${countFlowers(usedBy)}</span>` : removeButton}
         </div>`;
